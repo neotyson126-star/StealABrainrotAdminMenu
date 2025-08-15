@@ -1,0 +1,260 @@
+-- SERVICES
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- GUI: KeyGate
+local screenGui = Instance.new("ScreenGui", playerGui)
+screenGui.Name = "KeyGateMenu"
+
+local frame = Instance.new("Frame", screenGui)
+frame.Size = UDim2.new(0,400,0,350)
+frame.Position = UDim2.new(0.5,-200,0.5,-175)
+frame.BackgroundColor3 = Color3.fromRGB(0,0,0)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,16)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,50)
+title.Position = UDim2.new(0,0,0,0)
+title.Text = "Enter Access Key"
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.fromRGB(0,200,255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 28
+
+local keyBox = Instance.new("TextBox", frame)
+keyBox.Size = UDim2.new(0,360,0,50)
+keyBox.Position = UDim2.new(0,20,0,70)
+keyBox.PlaceholderText = "Paste Key Here..."
+keyBox.TextColor3 = Color3.fromRGB(255,255,255)
+keyBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+keyBox.Font = Enum.Font.Gotham
+keyBox.TextSize = 22
+Instance.new("UICorner", keyBox).CornerRadius = UDim.new(0,12)
+
+local enterBtn = Instance.new("TextButton", frame)
+enterBtn.Size = UDim2.new(0,360,0,50)
+enterBtn.Position = UDim2.new(0,20,0,140)
+enterBtn.Text = "Enter Key"
+enterBtn.TextColor3 = Color3.fromRGB(255,255,255)
+enterBtn.BackgroundColor3 = Color3.fromRGB(0,140,255)
+enterBtn.Font = Enum.Font.GothamBold
+enterBtn.TextSize = 24
+Instance.new("UICorner", enterBtn).CornerRadius = UDim.new(0,12)
+
+local discordBtn = Instance.new("TextButton", frame)
+discordBtn.Size = UDim2.new(0,360,0,50)
+discordBtn.Position = UDim2.new(0,20,0,210)
+discordBtn.Text = "Join Discord to get the key"
+discordBtn.TextColor3 = Color3.fromRGB(255,255,255)
+discordBtn.BackgroundColor3 = Color3.fromRGB(255,100,0)
+discordBtn.Font = Enum.Font.GothamBold
+discordBtn.TextSize = 22
+Instance.new("UICorner", discordBtn).CornerRadius = UDim.new(0,12)
+
+discordBtn.MouseButton1Click:Connect(function()
+	setclipboard("https://discord.gg/hZUhYPhTsU")
+	discordBtn.Text = "Link Copied! Join Discord"
+end)
+
+local correctKey = "Oguhgjsyqpfvybmdyqropfh"
+
+-- ADMIN MENU CREATION
+local function createAdminMenu()
+	screenGui:Destroy()
+
+	local adminGui = Instance.new("ScreenGui", playerGui)
+	adminGui.Name = "AdminMenu"
+
+	local menu = Instance.new("Frame", adminGui)
+	menu.Size = UDim2.new(0,600,0,850)
+	menu.Position = UDim2.new(0.5,-300,0.5,-425)
+	menu.BackgroundColor3 = Color3.fromRGB(20,20,20)
+	menu.Active = true
+	menu.Draggable = true
+	Instance.new("UICorner", menu).CornerRadius = UDim.new(0,20)
+
+	-- CREDIT LABEL
+	local credit = Instance.new("TextLabel", menu)
+	credit.Size = UDim2.new(1,0,0,40)
+	credit.Position = UDim2.new(0,0,0,0)
+	credit.BackgroundTransparency = 1
+	credit.Text = "Made by DaOhio!?Boom!"
+	credit.Font = Enum.Font.GothamBold
+	credit.TextSize = 24
+	credit.TextColor3 = Color3.fromRGB(0,200,255)
+
+	local title = Instance.new("TextLabel", menu)
+	title.Size = UDim2.new(1,0,0,50)
+	title.Position = UDim2.new(0,0,0,50)
+	title.Text = "Admin Menu"
+	title.TextColor3 = Color3.fromRGB(0,200,255)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 32
+	title.BackgroundTransparency = 1
+
+	-- BUTTON MAKER
+	local function makeBtn(name, posY, color)
+		local btn = Instance.new("TextButton", menu)
+		btn.Size = UDim2.new(0,550,0,50)
+		btn.Position = UDim2.new(0,25,0,posY)
+		btn.Text = name
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 24
+		btn.TextColor3 = Color3.fromRGB(255,255,255)
+		btn.BackgroundColor3 = color or Color3.fromRGB(0,140,255)
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0,12)
+		return btn
+	end
+
+	local flyBtn = makeBtn("Fly",120)
+	local flingBtn = makeBtn("Fling",200)
+	local freezeBtn = makeBtn("Freeze All",280)
+	local unfreezeBtn = makeBtn("Unfreeze Yourself",360)
+	local noclipBtn = makeBtn("Noclip",440)
+	local invisibleBtn = makeBtn("Invisible Mode",520)
+	local infJumpBtn = makeBtn("Infinite Jump",600)
+	local iyBtn = makeBtn("Infinite Yield",680)
+	local themeBtn = makeBtn("Change Theme",760)
+	local closeBtn = makeBtn("Close Script",820, Color3.fromRGB(0,255,0))
+	closeBtn.TextColor3 = Color3.fromRGB(0,0,0)
+
+	-- VARIABLES
+	local flying = false
+	local noclip = false
+	local invisible = false
+	local bodyGyro, bodyVel
+	local jumpConn
+
+	-- FLY
+	flyBtn.MouseButton1Click:Connect(function()
+		if flying then
+			flying = false
+			if bodyGyro then bodyGyro:Destroy() end
+			if bodyVel then bodyVel:Destroy() end
+			flyBtn.Text = "Fly"
+		else
+			flying = true
+			bodyGyro = Instance.new("BodyGyro", hrp)
+			bodyGyro.MaxTorque = Vector3.new(1e9,1e9,1e9)
+			bodyGyro.P = 1e5
+			bodyVel = Instance.new("BodyVelocity", hrp)
+			bodyVel.MaxForce = Vector3.new(1e9,1e9,1e9)
+			bodyVel.Velocity = Vector3.zero
+			flyBtn.Text = "Stop Fly"
+			RunService.RenderStepped:Connect(function()
+				if flying then
+					local cam = workspace.CurrentCamera
+					local dir = Vector3.new(0,0,0)
+					if UIS:IsKeyDown(Enum.KeyCode.W) then dir = dir + cam.CFrame.LookVector end
+					if UIS:IsKeyDown(Enum.KeyCode.S) then dir = dir - cam.CFrame.LookVector end
+					if UIS:IsKeyDown(Enum.KeyCode.A) then dir = dir - cam.CFrame.RightVector end
+					if UIS:IsKeyDown(Enum.KeyCode.D) then dir = dir + cam.CFrame.RightVector end
+					bodyVel.Velocity = dir * 50
+					bodyGyro.CFrame = CFrame.new(hrp.Position, hrp.Position + cam.CFrame.LookVector)
+				end
+			end)
+		end
+	end)
+
+	-- FLING FIXED
+	flingBtn.MouseButton1Click:Connect(function()
+		for _, p in pairs(Players:GetPlayers()) do
+			if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+				p.Character.HumanoidRootPart.Velocity = Vector3.new(0,500,0)
+			end
+		end
+	end)
+
+	-- FREEZE ALL FIXED
+	freezeBtn.MouseButton1Click:Connect(function()
+		for _, p in pairs(Players:GetPlayers()) do
+			if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+				p.Character.HumanoidRootPart.Anchored = true
+			end
+		end
+	end)
+
+	-- UNFREEZE YOURSELF FIXED
+	unfreezeBtn.MouseButton1Click:Connect(function()
+		if hrp then hrp.Anchored = false end
+	end)
+
+	-- NOCLIP
+	noclipBtn.MouseButton1Click:Connect(function()
+		noclip = not noclip
+		if noclip then
+			RunService.Stepped:Connect(function()
+				for _, part in pairs(character:GetDescendants()) do
+					if part:IsA("BasePart") then
+						part.CanCollide = false
+					end
+				end
+			end)
+			noclipBtn.Text = "Noclip: ON"
+		else
+			for _, part in pairs(character:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.CanCollide = true
+				end
+			end
+			noclipBtn.Text = "Noclip: OFF"
+		end
+	end)
+
+	-- INVISIBLE MODE
+	invisibleBtn.MouseButton1Click:Connect(function()
+		invisible = not invisible
+		for _,p in pairs(character:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.Transparency = invisible and 1 or 0
+			end
+		end
+	end)
+
+	-- INFINITE JUMP
+	infJumpBtn.MouseButton1Click:Connect(function()
+		if jumpConn then jumpConn:Disconnect() jumpConn = nil end
+		jumpConn = UIS.JumpRequest:Connect(function()
+			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+		end)
+	end)
+
+	-- INFINITE YIELD
+	iyBtn.MouseButton1Click:Connect(function()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+	end)
+
+	-- CHANGE THEME
+	themeBtn.MouseButton1Click:Connect(function()
+		local color = Color3.fromRGB(
+			math.random(0,255),
+			math.random(0,255),
+			math.random(0,255)
+		)
+		menu.BackgroundColor3 = color
+	end)
+
+	-- CLOSE MENU
+	closeBtn.MouseButton1Click:Connect(function()
+		adminGui:Destroy()
+	end)
+end
+
+-- ENTER KEY BUTTON
+enterBtn.MouseButton1Click:Connect(function()
+	if keyBox.Text == correctKey then
+		createAdminMenu()
+	else
+		keyBox.Text = "Incorrect Key!"
+	end
+end)
